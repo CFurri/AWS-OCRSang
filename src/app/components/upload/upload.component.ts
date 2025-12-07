@@ -145,43 +145,35 @@ export class UploadComponent implements OnInit, OnDestroy {
         this.errorMessage = '';
         this.successMessage = '';
 
-        try {
-            // Option 1: Direct S3 upload
-            const key = await this.s3Service.uploadFile(this.selectedFile);
+        // --- OPCIÓ 2: Utilitzant Presigned URL (La nostra arquitectura) ---
+        this.apiService.getPresignedUrl(this.selectedFile.name, this.selectedFile.type)
+            .subscribe({
+                next: async (response) => {
+                    // Verifiquem si la resposta té èxit i conté la URL
+                    if (response.success && response.data?.url) {
+                        try {
+                            console.log('URL rebuda, iniciant pujada a S3...');
+                            await this.s3Service.uploadWithPresignedUrl(this.selectedFile!, response.data.url);
 
-            // Create analysis entry in backend
-            this.apiService.createAnalysis({
-                fileName: this.selectedFile.name,
-                fileSize: this.selectedFile.size,
-                date: new Date().toISOString(),
-                status: AnalysisStatus.PENDING
-            }).subscribe({
-                next: (response) => {
-                    console.log('Analysis created:', response);
+                            // Èxit!
+                            this.successMessage = 'Imatge pujada correctament a S3!';
+                            // Nota: No creem l'anàlisi manualment aquí, esperarem que la Step Function ho faci
+                            setTimeout(() => {
+                                this.router.navigate(['/results']);
+                            }, 2000);
+                        } catch (err) {
+                            console.error('Error pujant a S3:', err);
+                            this.errorMessage = 'Error en enviar el fitxer al bucket';
+                        }
+                    } else {
+                        this.errorMessage = 'No s\'ha pogut obtenir permís de pujada (URL)';
+                    }
                 },
                 error: (error) => {
-                    console.error('Error creating analysis:', error);
-                    this.errorMessage = 'Error al crear l\'anàlisi';
+                    console.error('Error API Gateway:', error);
+                    this.errorMessage = 'Error connectant amb l\'API Gateway. Revisa la consola.';
                 }
             });
-
-            // Option 2: Using presigned URL (uncomment if preferred)
-            // this.apiService.getPresignedUrl(this.selectedFile.name, this.selectedFile.type)
-            //   .subscribe({
-            //     next: async (response) => {
-            //       if (response.data?.url) {
-            //         await this.s3Service.uploadWithPresignedUrl(this.selectedFile!, response.data.url);
-            //       }
-            //     },
-            //     error: (error) => {
-            //       this.errorMessage = 'Error obtenint URL de pujada';
-            //     }
-            //   });
-
-        } catch (error) {
-            console.error('Upload error:', error);
-            this.errorMessage = 'Error en la pujada del fitxer';
-        }
     }
 
     /**
