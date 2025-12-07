@@ -1,0 +1,152 @@
+<div class="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 py-8 px-4 sm:px-6 lg:px-8 print:bg-white">
+    <div class="max-w-5xl mx-auto">
+
+        <!-- Header Actions (hidden in print) -->
+        <div class="flex justify-between items-center mb-6 print:hidden">
+            <button (click)="goBack()" class="flex items-center text-gray-600 hover:text-gray-900 transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                Tornar a la llista
+            </button>
+            <button (click)="print()" *ngIf="analysis" class="flex items-center px-4 py-2 bg-white border border-gray-300 rounded-lg 
+               text-gray-700 hover:bg-gray-50 transition-colors">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z" />
+                </svg>
+                Imprimir
+            </button>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="isLoading" class="bg-white rounded-2xl shadow-xl p-12 text-center">
+            <div
+                class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent">
+            </div>
+            <p class="mt-4 text-gray-600">Carregant detalls...</p>
+        </div>
+
+        <!-- Error State -->
+        <div *ngIf="!isLoading && errorMessage && !analysis" class="bg-white rounded-2xl shadow-xl p-8">
+            <div class="text-center">
+                <svg class="mx-auto h-12 w-12 text-danger-DEFAULT mb-4" fill="none" stroke="currentColor"
+                    viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <h3 class="text-lg font-medium text-gray-900 mb-2">Error</h3>
+                <p class="text-gray-600">{{ errorMessage }}</p>
+                <button (click)="goBack()"
+                    class="mt-6 px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                    Tornar a la llista
+                </button>
+            </div>
+        </div>
+
+        <!-- Analysis Details -->
+        <div *ngIf="!isLoading && analysis" class="bg-white rounded-2xl shadow-xl overflow-hidden">
+
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-primary-600 to-primary-700 px-8 py-6 print:bg-primary-600">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <h1 class="text-2xl font-bold text-white mb-2">Anàlisi de Sang</h1>
+                        <p class="text-primary-100">ID: #{{ analysis.id }}</p>
+                    </div>
+                    <span class="px-4 py-2 text-sm font-semibold rounded-full border-2 border-white text-white">
+                        {{ getStatusText(analysis.status) }}
+                    </span>
+                </div>
+            </div>
+
+            <!-- Metadata -->
+            <div class="px-8 py-6 bg-gray-50 border-b border-gray-200">
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">Data</p>
+                        <p class="font-medium text-gray-900">{{ formatDate(analysis.date) }}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">Fitxer</p>
+                        <p class="font-medium text-gray-900">{{ analysis.fileName || 'Sense nom' }}</p>
+                    </div>
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">Estat</p>
+                        <span class="inline-flex px-3 py-1 text-sm font-semibold rounded-full border"
+                            [ngClass]="getStatusClass(analysis.status)">
+                            {{ getStatusText(analysis.status) }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Extracted Text Section -->
+            <div class="px-8 py-6 border-b border-gray-200" *ngIf="analysis.extractedText">
+                <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                    </svg>
+                    Text Extret (OCR)
+                </h2>
+                <div
+                    class="bg-gray-50 rounded-lg p-6 font-mono text-sm whitespace-pre-wrap text-gray-800 leading-relaxed">
+                    {{ analysis.extractedText }}</div>
+            </div>
+
+            <!-- AI Conclusions Section -->
+            <div class="px-8 py-6" *ngIf="analysis.aiConclusions">
+                <h2 class="text-xl font-bold text-gray-900 mb-4 flex items-center">
+                    <svg class="w-6 h-6 mr-2 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
+                    </svg>
+                    Conclusions de la IA
+                </h2>
+                <div
+                    class="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-lg p-6 whitespace-pre-wrap text-gray-800 leading-relaxed">
+                    {{ analysis.aiConclusions }}</div>
+            </div>
+
+            <!-- Processing/Pending State -->
+            <div class="px-8 py-6" *ngIf="analysis.status === AnalysisStatus.PROCESSING">
+                <div class="bg-warning-light border border-warning-DEFAULT rounded-lg p-6 text-center">
+                    <div
+                        class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-warning-DEFAULT border-t-transparent mb-3">
+                    </div>
+                    <p class="text-warning-dark font-medium">L'anàlisi s'està processant...</p>
+                    <p class="text-sm text-gray-600 mt-2">Això pot trigar uns minuts. Actualitza la pàgina més tard.</p>
+                </div>
+            </div>
+
+            <!-- Failed State -->
+            <div class="px-8 py-6" *ngIf="analysis.status === AnalysisStatus.FAILED">
+                <div class="bg-danger-light border border-danger-DEFAULT rounded-lg p-6 text-center">
+                    <svg class="mx-auto h-12 w-12 text-danger-dark mb-3" fill="none" stroke="currentColor"
+                        viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                    <p class="text-danger-dark font-medium">Error en processar l'anàlisi</p>
+                    <p class="text-sm text-gray-600 mt-2">Si us plau, torna a pujar la imatge.</p>
+                </div>
+            </div>
+
+            <!-- Footer Actions (hidden in print) -->
+            <div class="px-8 py-6 bg-gray-50 print:hidden">
+                <div class="flex justify-between">
+                    <button (click)="goBack()"
+                        class="px-6 py-2 bg-white border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                        ← Tornar
+                    </button>
+                    <button (click)="print()"
+                        class="px-6 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+                        Imprimir
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>

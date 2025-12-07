@@ -1,0 +1,160 @@
+<div class="min-h-screen bg-gradient-to-br from-blue-50 to-cyan-50 py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-7xl mx-auto">
+
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Les Meves Anàlisis</h1>
+                <p class="text-gray-600 mt-1">Historial d'anàlisis de sang processades</p>
+            </div>
+            <div class="flex gap-3">
+                <button (click)="refresh()" class="px-4 py-2 bg-white text-gray-700 rounded-lg border border-gray-300 
+                 hover:bg-gray-50 transition-colors duration-200 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                    </svg>
+                    Actualitzar
+                </button>
+                <a routerLink="/" class="px-4 py-2 bg-primary-600 text-white rounded-lg 
+                  hover:bg-primary-700 transition-colors duration-200 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    Nova Anàlisi
+                </a>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div *ngIf="isLoading" class="bg-white rounded-2xl shadow-xl p-12 text-center">
+            <div
+                class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-primary-500 border-t-transparent">
+            </div>
+            <p class="mt-4 text-gray-600">Carregant anàlisis...</p>
+        </div>
+
+        <!-- Error Message -->
+        <div *ngIf="!isLoading && errorMessage" class="bg-white rounded-2xl shadow-xl p-8">
+            <div class="flex items-center justify-center text-warning-dark">
+                <svg class="w-6 h-6 mr-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path fill-rule="evenodd"
+                        d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                        clip-rule="evenodd" />
+                </svg>
+                <p class="font-medium">{{ errorMessage }}</p>
+            </div>
+            <p class="text-center text-sm text-gray-500 mt-4">Mostrant dades de demostració</p>
+        </div>
+
+        <!-- Desktop Table View -->
+        <div *ngIf="!isLoading && analyses.length > 0"
+            class="hidden md:block bg-white rounded-2xl shadow-xl overflow-hidden">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            ID
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            Data
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            Fitxer
+                        </th>
+                        <th class="px-6 py-4 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            Estat
+                        </th>
+                        <th class="px-6 py-4 text-right text-xs font-semibold text-gray-700 uppercase tracking-wider">
+                            Accions
+                        </th>
+                    </tr>
+                </thead>
+                <tbody class="bg-white divide-y divide-gray-200">
+                    <tr *ngFor="let analysis of analyses"
+                        class="hover:bg-gray-50 transition-colors duration-150 cursor-pointer"
+                        (click)="viewDetail(analysis.id)">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm font-mono text-gray-900">
+                            #{{ analysis.id }}
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                            {{ formatDate(analysis.date) }}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-700">
+                            <div class="flex items-center">
+                                <svg class="w-5 h-5 text-gray-400 mr-2" fill="none" stroke="currentColor"
+                                    viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                </svg>
+                                {{ analysis.fileName || 'Sense nom' }}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            <span class="px-3 py-1 inline-flex text-xs leading-5 font-semibold rounded-full border"
+                                [ngClass]="getStatusClass(analysis.status)">
+                                {{ getStatusText(analysis.status) }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                            <button (click)="viewDetail(analysis.id); $event.stopPropagation()"
+                                class="text-primary-600 hover:text-primary-900 font-medium">
+                                Veure detalls →
+                            </button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Mobile Card View -->
+        <div *ngIf="!isLoading && analyses.length > 0" class="md:hidden space-y-4">
+            <div *ngFor="let analysis of analyses"
+                class="bg-white rounded-xl shadow-md p-6 cursor-pointer hover:shadow-lg transition-shadow duration-200"
+                (click)="viewDetail(analysis.id)">
+                <div class="flex justify-between items-start mb-3">
+                    <span class="text-sm font-mono text-gray-600">#{{ analysis.id }}</span>
+                    <span class="px-3 py-1 text-xs font-semibold rounded-full border"
+                        [ngClass]="getStatusClass(analysis.status)">
+                        {{ getStatusText(analysis.status) }}
+                    </span>
+                </div>
+
+                <p class="text-sm text-gray-600 mb-2">
+                    {{ formatDate(analysis.date) }}
+                </p>
+
+                <div class="flex items-center text-sm text-gray-700 mb-4">
+                    <svg class="w-4 h-4 text-gray-400 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                    {{ analysis.fileName || 'Sense nom' }}
+                </div>
+
+                <button
+                    class="w-full py-2 bg-primary-50 text-primary-700 rounded-lg font-medium hover:bg-primary-100 transition-colors">
+                    Veure detalls →
+                </button>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div *ngIf="!isLoading && analyses.length === 0" class="bg-white rounded-2xl shadow-xl p-12 text-center">
+            <svg class="mx-auto h-16 w-16 text-gray-400 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <h3 class="text-lg font-medium text-gray-900 mb-2">No hi ha anàlisis</h3>
+            <p class="text-gray-600 mb-6">Comença pujant la teva primera anàlisi de sang</p>
+            <a routerLink="/" class="inline-flex items-center px-6 py-3 bg-primary-600 text-white font-medium rounded-lg 
+                hover:bg-primary-700 transition-colors duration-200">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                </svg>
+                Pujar Anàlisi
+            </a>
+        </div>
+
+    </div>
+</div>

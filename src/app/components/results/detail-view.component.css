@@ -1,0 +1,14 @@
+/* Print styles */
+@media print {
+    .print\:bg-white {
+        background-color: white !important;
+    }
+
+    .print\:hidden {
+        display: none !important;
+    }
+
+    @page {
+        margin: 2cm;
+    }
+}
