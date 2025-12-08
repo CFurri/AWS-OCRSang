@@ -142,29 +142,74 @@ export class UploadComponent implements OnInit, OnDestroy {
             return;
         }
 
-        // --- CORRECCIÓ: Bloquegem el botó immediatament ---
-        // Això evita que si fas doble clic es pugi dues vegades
+        console.log('🚀 INICIANT PROCÉS DE PUJADA...');
+
         this.uploadProgress = {
             fileName: this.selectedFile.name,
             progress: 0,
             status: 'uploading',
             message: 'Iniciant...'
         };
-        
+
         this.errorMessage = '';
         this.successMessage = '';
 
-        // --- OPCIÓ 2: Utilitzant Presigned URL ---
         this.apiService.getPresignedUrl(this.selectedFile.name, this.selectedFile.type)
             .subscribe({
-                // ... resta del codi igual ...
-                next: async (response) => {
-                    // ...
+                next: async (response: any) => { // Posem 'any' per veure què arriba realment
+
+                    console.log('📥 RESPOSTA API REBUDA (Raw):', response);
+                    console.log('Typof response:', typeof response);
+
+                    // DIAGNÒSTIC: Comprovem si és un string (el problema del Proxy)
+                    let cleanResponse = response;
+                    if (typeof response === 'string') {
+                        console.warn('⚠️ ALERTA: La resposta és un text, intentant parsejar...');
+                        try {
+                            cleanResponse = JSON.parse(response);
+                        } catch (e) {
+                            console.error('Error parsejant JSON:', e);
+                        }
+                    } else if (response.body && typeof response.body === 'string') {
+                        console.warn('⚠️ ALERTA: La resposta està dins de "body" com a string...');
+                        try {
+                            cleanResponse = JSON.parse(response.body);
+                        } catch (e) {
+                            console.error('Error parsejant Body:', e);
+                        }
+                    }
+
+                    console.log('🔍 Dades processades:', cleanResponse);
+
+                    // VERIFICACIÓ DE CAMPS
+                    const hasSuccess = cleanResponse.success === true;
+                    const hasUrl = cleanResponse.data && cleanResponse.data.url;
+
+                    console.log(`✅ Success: ${hasSuccess}, 🔗 Té URL: ${!!hasUrl}`);
+
+                    if (hasSuccess && hasUrl) {
+                        try {
+                            console.log('🚀 Cridant al servei S3...');
+                            await this.s3Service.uploadWithPresignedUrl(this.selectedFile!, cleanResponse.data.url);
+
+                            this.successMessage = 'Imatge pujada correctament a S3!';
+                            setTimeout(() => {
+                                this.router.navigate(['/results']);
+                            }, 2000);
+                        } catch (err) {
+                            console.error('❌ Error al catch del component:', err);
+                            this.errorMessage = 'Error en enviar el fitxer al bucket';
+                            this.uploadProgress = null;
+                        }
+                    } else {
+                        console.error('⛔ ATURADA: La resposta no té el format esperat.');
+                        this.errorMessage = 'Error: No s\'ha rebut permís de pujada.';
+                        this.uploadProgress = null;
+                    }
                 },
                 error: (error) => {
-                    // Si falla l'API, hem de "desbloquejar" el botó manualment
+                    console.error('❌ Error API Gateway:', error);
                     this.uploadProgress = null;
-                    console.error('Error API Gateway:', error);
                     this.errorMessage = 'Error connectant amb l\'API Gateway.';
                 }
             });
