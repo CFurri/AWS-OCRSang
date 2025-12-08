@@ -16,7 +16,6 @@ export class ResultsListComponent implements OnInit {
     isLoading = true;
     errorMessage = '';
 
-    // Make enum available in template
     AnalysisStatus = AnalysisStatus;
 
     constructor(
@@ -28,77 +27,71 @@ export class ResultsListComponent implements OnInit {
         this.loadAnalyses();
     }
 
-    /**
-     * Load all analyses from the API with Robust Error Handling
-     */
     loadAnalyses(): void {
         this.isLoading = true;
         this.errorMessage = '';
 
-        console.log('🔄 Carregant llista d\'anàlisis...');
+        console.log('🔄 Carregant llista d\'anàlisis (Versió Robusta)...');
 
         this.apiService.getAnalyses().subscribe({
             next: (response: any) => {
-                console.log('📥 Resposta rebuda (Raw):', response);
+                console.log('📥 RESPOSTA REBUDA:', response);
 
-                // 1. INTENTAR PARSEJAR SI ÉS UN STRING (Problema API Gateway Proxy)
+                // 1. Detecció i correcció automàtica de JSON String (el problema principal)
                 let dataToProcess = response;
                 if (typeof response === 'string') {
                     try {
                         dataToProcess = JSON.parse(response);
-                        console.log('Hz JSON parsejat:', dataToProcess);
+                        console.log('✅ JSON string parsejat correctament');
                     } catch (e) {
-                        console.error('Error parsejant JSON:', e);
+                        console.error('❌ Error parsejant JSON:', e);
                     }
                 } else if (response.body && typeof response.body === 'string') {
                     try {
                         dataToProcess = JSON.parse(response.body);
-                        console.log('Hz Body parsejat:', dataToProcess);
+                        console.log('✅ Body string parsejat correctament');
                     } catch (e) {
-                        console.error('Error parsejant Body:', e);
+                        console.error('❌ Error parsejant Body:', e);
                     }
                 }
 
-                // 2. VERIFICAR QUE TENIM DADES
-                if (dataToProcess && (dataToProcess.success || Array.isArray(dataToProcess.data) || Array.isArray(dataToProcess))) {
-                    
-                    const rawList = Array.isArray(dataToProcess) ? dataToProcess : (dataToProcess.data || []);
-                    
-                    console.log('📋 Processant llista de', rawList.length, 'elements');
+                // 2. Extracció de la llista (sigui on sigui)
+                let rawList = [];
+                if (Array.isArray(dataToProcess)) {
+                    rawList = dataToProcess;
+                } else if (dataToProcess && Array.isArray(dataToProcess.data)) {
+                    rawList = dataToProcess.data;
+                } else if (dataToProcess && dataToProcess.success && dataToProcess.data) {
+                     // Cas estrany on data no és array però existeix
+                     rawList = [dataToProcess.data];
+                }
 
-                    // 3. MAPEGEM (TRADUÏM) LES DADES
+                console.log(`📋 Processant ${rawList.length} elements...`);
+
+                if (rawList.length > 0) {
+                    // 3. Mapeig segur de dades
                     this.analyses = rawList.map((item: any) => {
-                        // Protecció contra dates invàlides
-                        let finalDate = new Date();
-                        if (item.timestamp) finalDate = new Date(Number(item.timestamp));
-                        else if (item.date) finalDate = new Date(item.date);
-
                         return {
                             ...item,
-                            // El backend envia 'analysisId', nosaltres volem 'id'
                             id: item.analysisId || item.id || 'sense-id',
-                            // Data convertida
-                            date: finalDate,
-                            // Estat compatible
+                            date: item.timestamp ? new Date(item.timestamp) : (item.date ? new Date(item.date) : new Date()),
                             status: item.status || AnalysisStatus.COMPLETED,
-                            // Assegurem que fileName existeix
                             fileName: item.fileName || 'Document sense nom'
                         };
                     });
                     
-                    // Ordenem per data (més recent primer)
+                    // Ordenar per data
                     this.analyses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-
                 } else {
-                    console.error('⚠️ Format de resposta inesperat:', dataToProcess);
-                    this.errorMessage = 'Format de dades incorrecte rebut del servidor.';
+                    console.log('⚠️ La llista està buida (o no s\'ha trobat l\'array)');
                 }
                 
+                // IMPORTANT: Sempre treiem el loading, passi el que passi
                 this.isLoading = false;
             },
             error: (error) => {
-                console.error('❌ Error carregant anàlisis:', error);
-                this.errorMessage = 'Error connectant amb el servidor. Revisa la consola.';
+                console.error('❌ Error fatal carregant:', error);
+                this.errorMessage = 'Error connectant amb el servidor.';
                 this.isLoading = false;
             }
         });
