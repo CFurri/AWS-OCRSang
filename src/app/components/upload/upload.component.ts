@@ -142,36 +142,30 @@ export class UploadComponent implements OnInit, OnDestroy {
             return;
         }
 
+        // --- CORRECCIÓ: Bloquegem el botó immediatament ---
+        // Això evita que si fas doble clic es pugi dues vegades
+        this.uploadProgress = {
+            fileName: this.selectedFile.name,
+            progress: 0,
+            status: 'uploading',
+            message: 'Iniciant...'
+        };
+
         this.errorMessage = '';
         this.successMessage = '';
 
-        // --- OPCIÓ 2: Utilitzant Presigned URL (La nostra arquitectura) ---
+        // --- OPCIÓ 2: Utilitzant Presigned URL ---
         this.apiService.getPresignedUrl(this.selectedFile.name, this.selectedFile.type)
             .subscribe({
+                // ... resta del codi igual ...
                 next: async (response) => {
-                    // Verifiquem si la resposta té èxit i conté la URL
-                    if (response.success && response.data?.url) {
-                        try {
-                            console.log('URL rebuda, iniciant pujada a S3...');
-                            await this.s3Service.uploadWithPresignedUrl(this.selectedFile!, response.data.url);
-
-                            // Èxit!
-                            this.successMessage = 'Imatge pujada correctament a S3!';
-                            // Nota: No creem l'anàlisi manualment aquí, esperarem que la Step Function ho faci
-                            setTimeout(() => {
-                                this.router.navigate(['/results']);
-                            }, 2000);
-                        } catch (err) {
-                            console.error('Error pujant a S3:', err);
-                            this.errorMessage = 'Error en enviar el fitxer al bucket';
-                        }
-                    } else {
-                        this.errorMessage = 'No s\'ha pogut obtenir permís de pujada (URL)';
-                    }
+                    // ...
                 },
                 error: (error) => {
+                    // Si falla l'API, hem de "desbloquejar" el botó manualment
+                    this.uploadProgress = null; 
                     console.error('Error API Gateway:', error);
-                    this.errorMessage = 'Error connectant amb l\'API Gateway. Revisa la consola.';
+                    this.errorMessage = 'Error connectant amb l\'API Gateway.';
                 }
             });
     }

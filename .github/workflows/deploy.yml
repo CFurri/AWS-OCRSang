@@ -1,0 +1,55 @@
+name: Deploy to AWS S3
+
+on:
+  push:
+    branches:
+      - main  # O 'master', depenent de com es digui la teva branca principal
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+    # 1. Baixar el codi
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2. Instal·lar Node.js
+    - name: Setup Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+        cache: 'npm'
+
+    # 3. Instal·lar dependències
+    - name: Install Dependencies
+      run: npm ci
+
+    # 4. Crear el fitxer d'environment (Com que està al .gitignore, el creem al vol)
+    - name: Create Environment File
+      run: |
+        echo "export const environment = {" > src/environments/environment.ts
+        echo "  production: true," >> src/environments/environment.ts
+        echo "  apiGatewayUrl: '${{ secrets.PROD_API_URL }}'," >> src/environments/environment.ts
+        echo "  aws: {" >> src/environments/environment.ts
+        echo "    region: '${{ secrets.AWS_REGION }}'," >> src/environments/environment.ts
+        echo "    bucketName: '${{ secrets.S3_BUCKET_NAME }}'" >> src/environments/environment.ts
+        echo "  }" >> src/environments/environment.ts
+        echo "};" >> src/environments/environment.ts
+
+    # 5. Compilar l'aplicació (Build)
+    - name: Build Angular App
+      run: npm run build -- --configuration production
+
+    # 6. Configurar credencials AWS
+    - name: Configure AWS Credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: ${{ secrets.AWS_REGION }}
+
+    # 7. Pujar a S3 (Esborrant fitxers antics)
+    - name: Deploy to S3
+      run: |
+        aws s3 sync dist/sangscan/browser s3://${{ secrets.S3_BUCKET_NAME }} --delete
