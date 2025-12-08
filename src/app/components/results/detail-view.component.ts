@@ -1,6 +1,6 @@
 import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router'; // <--- Assegura't que Router està importat
 import { ApiService } from '../../services/api.service';
 import { Analysis, AnalysisStatus } from '../../models/analysis.interface';
 
@@ -16,13 +16,13 @@ export class DetailViewComponent implements OnInit {
     isLoading = true;
     errorMessage = '';
     
-    // Per utilitzar l'enum a la plantilla HTML
     AnalysisStatus = AnalysisStatus;
 
     constructor(
         private route: ActivatedRoute,
+        private router: Router, // <--- HEM AFEGIT EL ROUTER AQUÍ
         private apiService: ApiService,
-        private cdr: ChangeDetectorRef // Injectem per forçar l'actualització
+        private cdr: ChangeDetectorRef
     ) { }
 
     ngOnInit(): void {
@@ -62,33 +62,25 @@ export class DetailViewComponent implements OnInit {
                 // 2. Extreure l'objecte de dades
                 let item: any = null;
                 
-                // Cas A: L'objecte ve directe
                 if (dataToProcess && dataToProcess.analysisId) {
                     item = dataToProcess;
-                }
-                // Cas B: Ve dins de 'data' (format estàndard)
-                else if (dataToProcess && dataToProcess.data) {
-                    // Si data és un array, agafem el primer, si és objecte, ell mateix
+                } else if (dataToProcess && dataToProcess.data) {
                     item = Array.isArray(dataToProcess.data) ? dataToProcess.data[0] : dataToProcess.data;
-                }
-                // Cas C: L'API retorna un array directe
-                else if (Array.isArray(dataToProcess) && dataToProcess.length > 0) {
+                } else if (Array.isArray(dataToProcess) && dataToProcess.length > 0) {
                     item = dataToProcess[0];
                 }
 
                 if (item) {
-                    // 3. Mapeig de dades (Traducció)
+                    // 3. Mapeig de dades
                     this.analysis = {
                         ...item,
                         id: item.analysisId || item.id || id,
                         date: item.timestamp ? new Date(item.timestamp) : (item.date ? new Date(item.date) : new Date()),
                         status: item.status || AnalysisStatus.COMPLETED,
                         fileName: item.fileName || 'Sense nom',
-                        // Assegurem que tenim un resum, si no, posem un placeholder
                         summary: item.summary || 'Resum no disponible.',
                         aiConclusions: item.aiConclusions || item.summary || 'Anàlisi completada.'
                     };
-
                     console.log('✅ Detall processat:', this.analysis);
                 } else {
                     console.error('⚠️ Dades buides o format desconegut:', dataToProcess);
@@ -96,7 +88,7 @@ export class DetailViewComponent implements OnInit {
                 }
 
                 this.isLoading = false;
-                this.cdr.detectChanges(); // Forçar pintat pantalla
+                this.cdr.detectChanges();
             },
             error: (error) => {
                 console.error('❌ Error carregant detall:', error);
@@ -107,7 +99,18 @@ export class DetailViewComponent implements OnInit {
         });
     }
 
-    // Helpers de format
+    // --- FUNCIONS QUE FALTAVEN I DONAVEN ERROR ---
+
+    goBack(): void {
+        this.router.navigate(['/results']);
+    }
+
+    print(): void {
+        window.print();
+    }
+
+    // ---------------------------------------------
+
     formatDate(date: any): string {
         try { return new Date(date).toLocaleString('ca-ES'); } catch { return '-'; }
     }
