@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnInit, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { ApiService } from '../../services/api.service';
@@ -17,7 +17,11 @@ export class ResultsListComponent implements OnInit {
     errorMessage = '';
     AnalysisStatus = AnalysisStatus;
 
-    constructor(private apiService: ApiService, private router: Router) { }
+    constructor(
+        private apiService: ApiService,
+        private router: Router,
+        private cdr: ChangeDetectorRef 
+    ) { }
 
     ngOnInit(): void {
         this.loadAnalyses();
@@ -33,7 +37,6 @@ export class ResultsListComponent implements OnInit {
             next: (response: any) => {
                 console.log('📥 DADES CRUDES REBUDES:', response);
 
-                // --- FIX CRÍTIC: CONVERTIR TEXT A JSON ---
                 let dataToProcess = response;
                 if (typeof response === 'string') {
                     try {
@@ -43,13 +46,11 @@ export class ResultsListComponent implements OnInit {
                         console.error('Error parsejant:', e);
                     }
                 }
-                // -----------------------------------------
 
-                // Ara validem sobre 'dataToProcess', no sobre 'response'
                 if (dataToProcess && (dataToProcess.success || dataToProcess.data)) {
                     
-                    // Gestionar si data és directament l'array o està dins de .data
-                    const rawList = Array.isArray(dataToProcess.data) ? dataToProcess.data : [];
+                    const rawList = Array.isArray(dataToProcess.data) ? dataToProcess.data : 
+                                   (Array.isArray(dataToProcess) ? dataToProcess : []);
 
                     this.analyses = rawList.map((item: any) => ({
                         ...item,
@@ -61,19 +62,22 @@ export class ResultsListComponent implements OnInit {
 
                     // Ordenar
                     this.analyses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                    
+                    console.log('✅ Dades processades i assignades:', this.analyses);
                 
                 } else {
                     console.error('Format incorrecte:', dataToProcess);
                     this.errorMessage = 'Format de dades incorrecte';
                 }
                 
-                // IMPORTANT: Treure el loading passi el que passi
                 this.isLoading = false;
+                this.cdr.detectChanges(); // <--- FORCEM L'ACTUALITZACIÓ DE LA VISTA
             },
             error: (error) => {
                 console.error('❌ Error API:', error);
                 this.errorMessage = 'Error de connexió';
                 this.isLoading = false;
+                this.cdr.detectChanges(); // <--- També aquí per treure el spinner
             }
         });
     }
