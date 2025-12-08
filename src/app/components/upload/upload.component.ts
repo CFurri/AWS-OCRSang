@@ -150,7 +150,7 @@ export class UploadComponent implements OnInit, OnDestroy {
             status: 'uploading',
             message: 'Iniciant...'
         };
-
+        //test
         this.errorMessage = '';
         this.successMessage = '';
 
@@ -163,7 +163,7 @@ export class UploadComponent implements OnInit, OnDestroy {
                 },
                 error: (error) => {
                     // Si falla l'API, hem de "desbloquejar" el botó manualment
-                    this.uploadProgress = null; 
+                    this.uploadProgress = null;
                     console.error('Error API Gateway:', error);
                     this.errorMessage = 'Error connectant amb l\'API Gateway.';
                 }
