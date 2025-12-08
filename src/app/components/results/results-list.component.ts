@@ -19,56 +19,66 @@ export class ResultsListComponent implements OnInit {
 
     constructor(private apiService: ApiService, private router: Router) { }
 
-    ngOnInit(): void { this.loadAnalyses(); }
+    ngOnInit(): void {
+        this.loadAnalyses();
+    }
 
     loadAnalyses(): void {
         this.isLoading = true;
         this.errorMessage = '';
-        console.log('🔄 Carregant llista (Versió Robusta)...');
+
+        console.log('🔄 Iniciant càrrega...');
 
         this.apiService.getAnalyses().subscribe({
             next: (response: any) => {
-                console.log('📥 RESPOSTA REBUDA:', response);
+                console.log('📥 DADES CRUDES REBUDES:', response);
 
-                // 1. Detecció i correcció automàtica de JSON String
+                // --- FIX CRÍTIC: CONVERTIR TEXT A JSON ---
                 let dataToProcess = response;
                 if (typeof response === 'string') {
-                    try { dataToProcess = JSON.parse(response); } 
-                    catch (e) { console.error('❌ Error parsejant JSON:', e); }
-                } else if (response.body && typeof response.body === 'string') {
-                    try { dataToProcess = JSON.parse(response.body); } 
-                    catch (e) { console.error('❌ Error parsejant Body:', e); }
+                    try {
+                        dataToProcess = JSON.parse(response);
+                        console.log('Yz JSON Parsejat:', dataToProcess);
+                    } catch (e) {
+                        console.error('Error parsejant:', e);
+                    }
                 }
+                // -----------------------------------------
 
-                // 2. Extracció de la llista
-                let rawList = [];
-                if (Array.isArray(dataToProcess)) rawList = dataToProcess;
-                else if (dataToProcess?.data && Array.isArray(dataToProcess.data)) rawList = dataToProcess.data;
-                else if (dataToProcess?.success && dataToProcess.data) rawList = [dataToProcess.data];
+                // Ara validem sobre 'dataToProcess', no sobre 'response'
+                if (dataToProcess && (dataToProcess.success || dataToProcess.data)) {
+                    
+                    // Gestionar si data és directament l'array o està dins de .data
+                    const rawList = Array.isArray(dataToProcess.data) ? dataToProcess.data : [];
 
-                console.log(`📋 Processant ${rawList.length} elements...`);
-
-                if (rawList.length > 0) {
                     this.analyses = rawList.map((item: any) => ({
                         ...item,
                         id: item.analysisId || item.id || 'sense-id',
                         date: item.timestamp ? new Date(item.timestamp) : (item.date ? new Date(item.date) : new Date()),
                         status: item.status || AnalysisStatus.COMPLETED,
-                        fileName: item.fileName || 'Document sense nom'
+                        fileName: item.fileName || 'Document'
                     }));
+
+                    // Ordenar
                     this.analyses.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+                
+                } else {
+                    console.error('Format incorrecte:', dataToProcess);
+                    this.errorMessage = 'Format de dades incorrecte';
                 }
+                
+                // IMPORTANT: Treure el loading passi el que passi
                 this.isLoading = false;
             },
             error: (error) => {
-                console.error('❌ Error fatal:', error);
-                this.errorMessage = 'Error connectant amb el servidor.';
+                console.error('❌ Error API:', error);
+                this.errorMessage = 'Error de connexió';
                 this.isLoading = false;
             }
         });
     }
 
-    // Mètodes auxiliars
+    // --- Helpers ---
     viewDetail(id: string): void { this.router.navigate(['/results', id]); }
     getStatusClass(status: string): string {
         return (status === 'COMPLETED' || status === 'completed') 
@@ -77,7 +87,7 @@ export class ResultsListComponent implements OnInit {
     }
     getStatusText(status: string): string { return status; }
     formatDate(date: any): string {
-        try { return new Date(date).toLocaleDateString(); } catch { return '-'; }
+        try { return new Date(date).toLocaleDateString('ca-ES'); } catch { return '-'; }
     }
     refresh(): void { this.loadAnalyses(); }
 }
