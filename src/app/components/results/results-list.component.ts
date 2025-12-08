@@ -38,14 +38,13 @@ export class ResultsListComponent implements OnInit {
         this.apiService.getAnalyses().subscribe({
             next: (response) => {
                 if (response.success && response.data) {
-                    // AQUI ESTÀ LA MÀGIA: Traduïm les dades del format AWS al format Angular
-                    // Fem servir 'any' per evitar errors de tipat temporalment
+                    // CORRECCIÓ: Mapegem (traduïm) les dades del Backend al Frontend
                     this.analyses = (response.data as any[]).map(item => ({
                         ...item,
-                        // Si ve 'analysisId', el guardem com a 'id'
+                        // El backend envia 'analysisId', nosaltres volem 'id'
                         id: item.analysisId || item.id,
-                        // Si ve 'timestamp' (número), el convertim a Date
-                        date: item.timestamp ? new Date(item.timestamp) : new Date(item.date),
+                        // El backend envia 'timestamp' (número), nosaltres volem 'date' (Date object)
+                        date: item.timestamp ? new Date(item.timestamp) : (item.date ? new Date(item.date) : new Date()),
                         // Assegurem que l'estat sigui compatible
                         status: item.status || AnalysisStatus.COMPLETED
                     }));
@@ -58,7 +57,7 @@ export class ResultsListComponent implements OnInit {
                 console.error('Error loading analyses:', error);
                 this.errorMessage = 'Error connecting with the server';
                 this.isLoading = false;
-                // En cas d'error real de xarxa, carreguem els mocks
+                // Load mock data for demonstration
                 this.loadMockData();
             }
         });
