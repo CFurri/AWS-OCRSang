@@ -150,7 +150,7 @@ export class UploadComponent implements OnInit, OnDestroy {
             status: 'uploading',
             message: 'Iniciant...'
         };
-        //test
+        
         this.errorMessage = '';
         this.successMessage = '';
 

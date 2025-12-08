@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { Observable, Subject } from 'rxjs';
-import { environment } from '../../environments/environment.development';
+import { environment } from '../../environments/environment';
 import { UploadProgress } from '../models/analysis.interface';
 
 /**
