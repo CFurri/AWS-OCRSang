@@ -2,13 +2,13 @@
     <div class="max-w-7xl mx-auto">
 
         <!-- Header -->
-        <div class="flex justify-between items-center mb-8">
+        <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 md:gap-0 mb-8">
             <div>
                 <h1 class="text-3xl font-bold text-gray-900">Les Meves Anàlisis</h1>
                 <p class="text-gray-600 mt-1">Historial d'anàlisis de sang processades</p>
             </div>
-            <div class="flex gap-3">
-                <button (click)="refresh()" class="px-4 py-2 bg-white text-gray-700 rounded-lg border border-gray-300 
+            <div class="flex gap-3 w-full md:w-auto">
+                <button (click)="refresh()" class="flex-1 md:flex-none justify-center px-4 py-2 bg-white text-gray-700 rounded-lg border border-gray-300
                  hover:bg-gray-50 transition-colors duration-200 flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -16,7 +16,7 @@
                     </svg>
                     Actualitzar
                 </button>
-                <a routerLink="/" class="px-4 py-2 bg-primary-600 text-white rounded-lg 
+                <a routerLink="/" class="flex-1 md:flex-none justify-center px-4 py-2 bg-primary-600 text-white rounded-lg
                   hover:bg-primary-700 transition-colors duration-200 flex items-center gap-2">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
