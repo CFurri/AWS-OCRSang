@@ -689,6 +689,14 @@ body {
     padding-left: 1.5rem;
     padding-right: 1.5rem;
   }
+
+  .sm\:p-8 {
+    padding: 2rem;
+  }
+
+  .sm\:p-12 {
+    padding: 3rem;
+  }
 }
 
 @media (min-width: 768px) {
